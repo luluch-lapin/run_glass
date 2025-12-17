@@ -6,6 +6,7 @@ import gpxpy
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import io
+from typing import Optional
 from datetime import datetime
 
 app = FastAPI()
@@ -112,12 +113,20 @@ def generer_mockup(file_content, filename, titre_user, date_user, stats_user):
 @app.post("/render")
 async def render_trophy(
     file: UploadFile = File(...), 
-    titre: str = Form(""), # Optionnel (vide par défaut)
-    date: str = Form(""), 
-    stats: str = Form("")
+    titre: Optional[str] = Form(None), 
+    date: Optional[str] = Form(None), 
+    stats: Optional[str] = Form(None)
 ):
+    # Lecture sécurisée du contenu
     content = await file.read()
-    image_bytes = generer_mockup(content, file.filename, titre, date, stats)
+    
+    # On s'assure que les textes ne sont pas "None"
+    t = titre if titre else ""
+    d = date if date else ""
+    s = stats if stats else ""
+
+    image_bytes = generer_mockup(content, file.filename, t, d, s)
+    
     if image_bytes:
         return Response(content=image_bytes, media_type="image/png")
-    return {"error": "Erreur"}
+    return {"error": "Erreur lecture"}
